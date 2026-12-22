@@ -1,0 +1,11 @@
+{
+  "name": "Angular 22",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:24",
+  "postCreateCommand": "cd app && npm ci",
+  "forwardPorts": [4200],
+  "customizations": {
+    "vscode": {
+      "extensions": ["angular.ng-template"]
+    }
+  }
+}
