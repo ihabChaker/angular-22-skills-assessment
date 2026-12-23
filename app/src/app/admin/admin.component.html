@@ -2,7 +2,20 @@
   @if (salariesResource.isLoading()) {
     <p>Loading</p>
   } @else if (salariesResource.error() !== undefined) {
-    <p>{{ salariesResource.error()!.message }}</p>
+    @switch (salariesResource.statusCode()) {
+      @case (401) {
+        <p>Twin, you need to login 😭</p>
+      }
+      @case (403) {
+        <p>Twin, You are not authorized</p>
+      }
+      @default {
+        <p>
+          Twin, something wrong happened, here's the error message:
+          {{ salariesResource.error()!.message }}
+        </p>
+      }
+    }
   } @else if (salariesResource.hasValue()) {
     <p>{{ salariesResource.value() }}</p>
   }
