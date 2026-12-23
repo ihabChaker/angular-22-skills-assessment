@@ -1,0 +1,9 @@
+<div>
+  @if (salariesResource.isLoading()) {
+    <p>Loading</p>
+  } @else if (salariesResource.error() !== undefined) {
+    <p>{{ salariesResource.error()!.message }}</p>
+  } @else if (salariesResource.hasValue()) {
+    <p>{{ salariesResource.value() }}</p>
+  }
+</div>
