@@ -1,0 +1,16 @@
+<input (input)="userInput$.next($event.target.value)" />
+@let employees = result$ | async;
+@let loading = loading$ | async;
+
+@if (loading) {
+  <p>Loading...</p>
+}
+
+@if (employees?.length === 0) {
+  <p>No employee name contain {{ query$ | async }}</p>
+}
+<ul>
+  @for (employee of employees; track $index) {
+    <li>{{ employee }}</li>
+  }
+</ul>

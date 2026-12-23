@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import { catchError, map, of, tap } from 'rxjs';
-import { UserService } from './user.service';
+import { UserService } from './services/user.service';
 
 export const routes: Routes = [
   {
@@ -17,5 +17,9 @@ export const routes: Routes = [
         );
       },
     ],
+  },
+  {
+    path: 'employees',
+    loadComponent: () => import('./employees/employees.component').then((c) => c.Employees),
   },
 ];

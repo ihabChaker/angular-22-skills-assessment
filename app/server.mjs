@@ -37,5 +37,20 @@ createServer((req, res) => {
     return send(200, role);
   }
 
+  const url = new URL(req.url, 'http://localhost');
+  if (req.method === 'GET' && url.pathname === '/api/employees') {
+    if (!role) return send(401, { error: 'Not logged in' });
+    const q = (url.searchParams.get('q') ?? '').toLowerCase();
+    const names = ['Amina', 'Bilal', 'Chloe', 'Daniel', 'Elena', 'Farid'];
+
+    return setTimeout(() => {
+      if (q === 'x') return send(500, { error: 'Boom' });
+      send(
+        200,
+        names.filter((n) => n.toLowerCase().includes(q)),
+      );
+    }, Math.random() * 1500);
+  }
+
   send(404, { error: 'Not found' });
 }).listen(3000, '127.0.0.1');
