@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import { UserService } from './user.service';
+import { of, switchMap } from 'rxjs';
 
 export const routes: Routes = [
   {
@@ -10,7 +11,14 @@ export const routes: Routes = [
       () => {
         const userService = inject(UserService);
 
-        return userService.role() === 'admin' || inject(Router).createUrlTree(['/']);
+        return userService
+          .fetchRole()
+          .pipe(
+            switchMap(
+              (value) =>
+                of(userService.role() === 'admin') || inject(Router).createUrlTree(['/goga']),
+            ),
+          );
       },
     ],
   },

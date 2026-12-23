@@ -8,9 +8,16 @@ export class UserService {
   private http = inject(HttpClient);
   readonly role = signal<Role | null>(null);
 
+  fetchRole() {
+    return this.http.get<Role>('/api/me');
+  }
+
   login(role: Role) {
     this.http.post<{ role: Role }>(`/api/login/${role}`, {}).subscribe({
-      next: (res) => this.role.set(res.role),
+      next: (res) => {
+        this.role.set(res.role);
+        alert('Login successful');
+      },
       error: () => alert('Login failed'),
     });
   }
