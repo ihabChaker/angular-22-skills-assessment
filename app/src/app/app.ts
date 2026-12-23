@@ -1,6 +1,6 @@
-import { HttpClient } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
+import { UserService } from './user.service';
 
 @Component({
   selector: 'app-root',
@@ -8,18 +8,12 @@ import { RouterLink, RouterOutlet } from '@angular/router';
   templateUrl: './app.html',
 })
 export class App {
-  http = inject(HttpClient);
+  private users = inject(UserService);
   userLogin() {
-    this.http.post('/api/login/user', {}).subscribe((res) => {
-      console.log(res);
-      alert('User logged in successfully');
-    });
+    this.users.login('user');
   }
 
   adminLogin() {
-    this.http.post('/api/login/admin', {}).subscribe((res) => {
-      console.log(res);
-      alert('Admin logged in successfully');
-    });
+    this.users.login('admin');
   }
 }
