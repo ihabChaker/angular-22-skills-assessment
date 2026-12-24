@@ -1,16 +1,22 @@
-<input (input)="userInput$.next($event.target.value)" />
-@let employees = result$ | async;
-@let loading = loading$ | async;
+<input #queryInput (input)="query$.next(queryInput.value)" />
+@let state = state$ | async;
 
-@if (loading) {
-  <p>Loading...</p>
-}
-
-@if (employees?.length === 0) {
-  <p>No employee name contain {{ query$ | async }}</p>
-}
-<ul>
-  @for (employee of employees; track $index) {
-    <li>{{ employee }}</li>
+@switch (state?.status) {
+  @case ('loading') {
+    <p>Loading...</p>
   }
-</ul>
+  @case ('error') {
+    <p>An error has occured, please try again or contact and Administrator.</p>
+  }
+  @case ('success') {
+    @if (state.employees.length === 0) {
+      <p>There were no results for your query: {{ state.query }}</p>
+    } @else {
+      <ul>
+        @for (employee of state.employees; track employee) {
+          <li>{{ employee }}</li>
+        }
+      </ul>
+    }
+  }
+}

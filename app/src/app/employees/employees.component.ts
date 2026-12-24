@@ -1,36 +1,41 @@
-import { Component, inject, OnDestroy } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import { Component, inject } from '@angular/core';
 import {
   catchError,
   debounceTime,
+  distinctUntilChanged,
   map,
   of,
+  startWith,
   Subject,
-  Subscription,
   switchMap,
-  takeUntil,
 } from 'rxjs';
 import { EmployeeService } from '../services/employee.service';
-import { AsyncPipe } from '@angular/common';
+
+type SearchState =
+  | { status: 'loading' }
+  | { status: 'success'; query: string; employees: string[] }
+  | { status: 'error' };
 
 @Component({
   templateUrl: './employees.component.html',
   imports: [AsyncPipe],
 })
-export class Employees implements OnDestroy {
-  employeesService = inject(EmployeeService);
+export class Employees {
+  private employeeService = inject(EmployeeService);
+  query$ = new Subject<string>();
 
-  userInput$ = new Subject<string>();
-  query$ = this.userInput$.asObservable().pipe(debounceTime(100));
-  result$ = this.query$.pipe(switchMap((q) => this.employeesService.fetchEmployees(q)));
-  querySubscription: Subscription | null = null;
-  loading$ = of(true).pipe(takeUntil(this.result$));
-  error$ = this.result$.pipe(catchError((err) => of(err)));
-
-  constructor() {
-    this.querySubscription = this.query$.subscribe();
-  }
-
-  ngOnDestroy(): void {
-    this.querySubscription?.unsubscribe();
-  }
+  state$ = this.query$.pipe(
+    startWith(''), // load the full list at first
+    debounceTime(300), // wait for a pause in typing
+    distinctUntilChanged(), // skip repeats
+    switchMap((query) =>
+      // drop the older request
+      this.employeeService.fetchEmployees(query).pipe(
+        map((employees): SearchState => ({ status: 'success', query, employees })),
+        startWith<SearchState>({ status: 'loading' }),
+        catchError(() => of<SearchState>({ status: 'error' })),
+      ),
+    ),
+  );
 }
