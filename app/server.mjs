@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 
 const sessions = new Map();
+let names = ['Amina', 'Bilal', 'Chloe', 'Daniel', 'Elena', 'Farid'];
 
 createServer((req, res) => {
   const send = (status, body, headers = {}) => {
@@ -41,7 +42,6 @@ createServer((req, res) => {
   if (req.method === 'GET' && url.pathname === '/api/employees') {
     if (!role) return send(401, { error: 'Not logged in' });
     const q = (url.searchParams.get('q') ?? '').toLowerCase();
-    const names = ['Amina', 'Bilal', 'Chloe', 'Daniel', 'Elena', 'Farid'];
 
     return setTimeout(() => {
       if (q === 'x') return send(500, { error: 'Boom' });
@@ -50,6 +50,17 @@ createServer((req, res) => {
         names.filter((n) => n.toLowerCase().includes(q)),
       );
     }, Math.random() * 1500);
+  }
+
+  const remove = /^\/api\/employees\/(\w+)$/.exec(url.pathname);
+  if (req.method === 'DELETE' && remove) {
+    if (role !== 'admin') return send(role ? 403 : 401, { error: 'Not allowed' });
+
+    return setTimeout(() => {
+      if (remove[1] === 'Farid') return send(500, { error: 'Boom' });
+      names = names.filter((n) => n !== remove[1]);
+      send(204);
+    }, 1000);
   }
 
   send(404, { error: 'Not found' });

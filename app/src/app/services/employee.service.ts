@@ -1,6 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Service, signal } from '@angular/core';
-import { tap } from 'rxjs';
+import { inject, Service } from '@angular/core';
 
 type Role = 'admin' | 'user';
 
@@ -14,5 +13,9 @@ export class EmployeeService {
         q,
       },
     });
+  }
+
+  delete(employee: string) {
+    return this.http.delete<void>(`/api/employees/${employee}`);
   }
 }

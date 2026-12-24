@@ -1,9 +1,10 @@
 import { AsyncPipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import {
   catchError,
   debounceTime,
   distinctUntilChanged,
+  fromEvent,
   map,
   of,
   startWith,
@@ -11,6 +12,7 @@ import {
   switchMap,
 } from 'rxjs';
 import { EmployeeService } from '../services/employee.service';
+import { UserService } from '../services/user.service';
 
 type SearchState =
   | { status: 'loading' }
@@ -22,20 +24,47 @@ type SearchState =
   imports: [AsyncPipe],
 })
 export class Employees {
+  readonly userService = inject(UserService);
+
+  readonly userRole = this.userService.role;
+  readonly deleted = signal<string[]>([]);
   private employeeService = inject(EmployeeService);
+
   query$ = new Subject<string>();
 
   state$ = this.query$.pipe(
-    startWith(''), // load the full list at first
-    debounceTime(300), // wait for a pause in typing
-    distinctUntilChanged(), // skip repeats
+    startWith(''),
+    debounceTime(300),
+    distinctUntilChanged(),
     switchMap((query) =>
-      // drop the older request
       this.employeeService.fetchEmployees(query).pipe(
         map((employees): SearchState => ({ status: 'success', query, employees })),
         startWith<SearchState>({ status: 'loading' }),
-        catchError(() => of<SearchState>({ status: 'error' })),
       ),
     ),
+    catchError(() => of<SearchState>({ status: 'error' })),
   );
+
+  delete(employee: string) {
+    if (this.userRole() !== 'admin') {
+      alert('Not allowed!');
+      console.log(this.userRole());
+      return;
+    }
+
+    const isConfirmed = confirm('Are you sure you want to move forward');
+    if (!isConfirmed) {
+      return;
+    }
+
+    this.employeeService.delete(employee).subscribe({
+      complete: () => {
+        alert('Employee deleted successfully');
+        this.deleted.update((val) => [...val, employee]);
+      },
+      error: () => {
+        alert('Something wrong happened, please try again later');
+      },
+    });
+  }
 }
