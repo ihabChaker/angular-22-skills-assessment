@@ -1,54 +1,41 @@
-import { AsyncPipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
-import {
-  catchError,
-  debounceTime,
-  distinctUntilChanged,
-  fromEvent,
-  map,
-  of,
-  startWith,
-  Subject,
-  switchMap,
-} from 'rxjs';
+import { httpResource } from '@angular/common/http';
+import { Component, debounced, inject, linkedSignal, signal } from '@angular/core';
 import { EmployeeService } from '../services/employee.service';
 import { UserService } from '../services/user.service';
 
-type SearchState =
-  | { status: 'loading' }
-  | { status: 'success'; query: string; employees: string[] }
-  | { status: 'error' };
-
 @Component({
   templateUrl: './employees.component.html',
-  imports: [AsyncPipe],
 })
 export class Employees {
   readonly userService = inject(UserService);
+  readonly disabledDelete = signal<string[]>([]);
 
   readonly userRole = this.userService.role;
   readonly deleted = signal<string[]>([]);
   private employeeService = inject(EmployeeService);
 
-  query$ = new Subject<string>();
+  userInput = signal('');
+  debouncedUserInput = debounced(this.userInput, 300);
 
-  state$ = this.query$.pipe(
-    startWith(''),
-    debounceTime(300),
-    distinctUntilChanged(),
-    switchMap((query) =>
-      this.employeeService.fetchEmployees(query).pipe(
-        map((employees): SearchState => ({ status: 'success', query, employees })),
-        startWith<SearchState>({ status: 'loading' }),
-      ),
-    ),
-    catchError(() => of<SearchState>({ status: 'error' })),
-  );
+  employeesHttpResource = httpResource<string[]>(() => ({
+    url: '/api/employees',
+    params: {
+      q: this.debouncedUserInput.value(),
+    },
+  }));
+
+  employees = linkedSignal<string[]>(() => {
+    if (!this.employeesHttpResource.hasValue()) {
+      return [];
+    }
+
+    return this.employeesHttpResource.value();
+  });
 
   delete(employee: string) {
     if (this.userRole() !== 'admin') {
       alert('Not allowed!');
-      console.log(this.userRole());
+
       return;
     }
 
@@ -56,14 +43,16 @@ export class Employees {
     if (!isConfirmed) {
       return;
     }
-
+    this.disabledDelete.update((old) => [employee, ...old]);
     this.employeeService.delete(employee).subscribe({
       complete: () => {
         alert('Employee deleted successfully');
-        this.deleted.update((val) => [...val, employee]);
+        this.disabledDelete.update((old) => old.filter((e) => e !== employee));
+        this.employees.update((old) => old.filter((e) => e !== employee));
       },
       error: () => {
         alert('Something wrong happened, please try again later');
+        this.disabledDelete.update((old) => old.filter((e) => e !== employee));
       },
     });
   }

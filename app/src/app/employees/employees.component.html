@@ -1,25 +1,27 @@
 <label for="employee-name"></label>
-<input #queryInput id="employee-name" (input)="query$.next(queryInput.value)" />
-@let state = state$ | async;
+<input #queryInput id="employee-name" (input)="userInput.set($event.target.value)" />
 
-@switch (state?.status) {
-  @case ('loading') {
-    <p>Loading...</p>
-  }
-  @case ('error') {
-    <p role="alert">An error has occured, please try again or contact and Administrator.</p>
-  }
-  @case ('success') {
-    @if (state.employees.length === 0) {
-      <p>There were no results for your query: {{ state.query }}</p>
-    } @else {
-      <ul>
-        @for (employee of state.employees; track employee) {
-          @if (deleted().find((val) => val === employee) === undefined) {
-            <li>{{ employee }} <button class="delete" (click)="delete(employee)">🗑️</button></li>
-          }
-        }
-      </ul>
-    }
+@if (employeesHttpResource.isLoading()) {
+  <p>Loading...</p>
+} @else if (employeesHttpResource.error()) {
+  <p role="alert">An error has occured, please try again or contact and Administrator.</p>
+} @else if (employeesHttpResource.hasValue()) {
+  @if (employees().length === 0) {
+    <p>There were no results for your query: {{ debouncedUserInput.value() }}</p>
+  } @else {
+    <ul>
+      @for (employee of employees(); track employee) {
+        <li>
+          {{ employee }}
+          <button
+            class="delete"
+            (click)="delete(employee)"
+            [disabled]="disabledDelete().find((e) => e === employee)"
+          >
+            🗑️
+          </button>
+        </li>
+      }
+    </ul>
   }
 }
